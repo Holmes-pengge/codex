@@ -280,6 +280,8 @@ async fn run_codex_tool_session_inner(
                         call_id,
                         turn_id: _,
                         started_at_ms: _,
+                        environment_id: _,
+                        cwd: _,
                         reason,
                         grant_root,
                         changes,

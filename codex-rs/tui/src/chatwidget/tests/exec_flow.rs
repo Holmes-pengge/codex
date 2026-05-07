@@ -1215,6 +1215,10 @@ async fn approval_modal_patch_snapshot() -> anyhow::Result<()> {
     let ev = ApplyPatchApprovalRequestEvent {
         call_id: "call-approve-patch".into(),
         turn_id: "turn-approve-patch".into(),
+        environment_id: "local".into(),
+        cwd: std::env::temp_dir()
+            .try_into()
+            .expect("temp dir should be absolute"),
         changes,
         reason: Some("The model wants to apply changes".into()),
         grant_root: Some(PathBuf::from("/tmp")),
@@ -1335,6 +1339,10 @@ async fn apply_patch_events_emit_history_cells() {
     let ev = ApplyPatchApprovalRequestEvent {
         call_id: "c1".into(),
         turn_id: "turn-c1".into(),
+        environment_id: "local".into(),
+        cwd: std::env::temp_dir()
+            .try_into()
+            .expect("temp dir should be absolute"),
         changes,
         reason: None,
         grant_root: None,
@@ -1401,6 +1409,10 @@ async fn apply_patch_manual_approval_adjusts_header() {
         ApplyPatchApprovalRequestEvent {
             call_id: "c1".into(),
             turn_id: "turn-c1".into(),
+            environment_id: "local".into(),
+            cwd: std::env::temp_dir()
+                .try_into()
+                .expect("temp dir should be absolute"),
             changes: proposed_changes,
             reason: None,
             grant_root: None,
@@ -1443,6 +1455,10 @@ async fn apply_patch_manual_flow_snapshot() {
         ApplyPatchApprovalRequestEvent {
             call_id: "c1".into(),
             turn_id: "turn-c1".into(),
+            environment_id: "local".into(),
+            cwd: std::env::temp_dir()
+                .try_into()
+                .expect("temp dir should be absolute"),
             changes: proposed_changes,
             reason: Some("Manual review required".into()),
             grant_root: None,
@@ -1486,6 +1502,10 @@ async fn apply_patch_approval_sends_op_with_call_id() {
     let ev = ApplyPatchApprovalRequestEvent {
         call_id: "call-999".into(),
         turn_id: "turn-999".into(),
+        environment_id: "local".into(),
+        cwd: std::env::temp_dir()
+            .try_into()
+            .expect("temp dir should be absolute"),
         changes,
         reason: None,
         grant_root: None,
@@ -1531,6 +1551,10 @@ async fn apply_patch_full_flow_integration_like() {
         ApplyPatchApprovalRequestEvent {
             call_id: "call-1".into(),
             turn_id: "turn-call-1".into(),
+            environment_id: "local".into(),
+            cwd: std::env::temp_dir()
+                .try_into()
+                .expect("temp dir should be absolute"),
             changes,
             reason: None,
             grant_root: None,
@@ -1606,6 +1630,10 @@ async fn apply_patch_untrusted_shows_approval_modal() -> anyhow::Result<()> {
         ApplyPatchApprovalRequestEvent {
             call_id: "call-1".into(),
             turn_id: "turn-call-1".into(),
+            environment_id: "local".into(),
+            cwd: std::env::temp_dir()
+                .try_into()
+                .expect("temp dir should be absolute"),
             changes,
             reason: None,
             grant_root: None,
@@ -1661,6 +1689,10 @@ async fn apply_patch_request_omits_diff_summary_from_modal() -> anyhow::Result<(
         ApplyPatchApprovalRequestEvent {
             call_id: "call-apply".into(),
             turn_id: "turn-apply".into(),
+            environment_id: "local".into(),
+            cwd: std::env::temp_dir()
+                .try_into()
+                .expect("temp dir should be absolute"),
             changes,
             reason: None,
             grant_root: None,

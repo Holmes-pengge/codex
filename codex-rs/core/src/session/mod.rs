@@ -414,6 +414,15 @@ pub(crate) struct CodexSpawnArgs {
     pub(crate) thread_store: Arc<dyn ThreadStore>,
 }
 
+pub(crate) struct PatchApprovalRequest {
+    pub(crate) call_id: String,
+    pub(crate) environment_id: String,
+    pub(crate) cwd: AbsolutePathBuf,
+    pub(crate) changes: HashMap<PathBuf, FileChange>,
+    pub(crate) reason: Option<String>,
+    pub(crate) grant_root: Option<PathBuf>,
+}
+
 pub(crate) const INITIAL_SUBMIT_ID: &str = "";
 pub(crate) const SUBMISSION_CHANNEL_CAPACITY: usize = 512;
 const CYBER_VERIFY_URL: &str = "https://chatgpt.com/cyber";
@@ -1978,11 +1987,16 @@ impl Session {
     pub async fn request_patch_approval(
         &self,
         turn_context: &TurnContext,
-        call_id: String,
-        changes: HashMap<PathBuf, FileChange>,
-        reason: Option<String>,
-        grant_root: Option<PathBuf>,
+        request: PatchApprovalRequest,
     ) -> oneshot::Receiver<ReviewDecision> {
+        let PatchApprovalRequest {
+            call_id,
+            environment_id,
+            cwd,
+            changes,
+            reason,
+            grant_root,
+        } = request;
         // Add the tx_approve callback to the map before sending the request.
         let (tx_approve, rx_approve) = oneshot::channel();
         let approval_id = call_id.clone();
@@ -2004,6 +2018,8 @@ impl Session {
             call_id,
             turn_id: turn_context.sub_id.clone(),
             started_at_ms: now_unix_timestamp_ms(),
+            environment_id,
+            cwd,
             changes,
             reason,
             grant_root,

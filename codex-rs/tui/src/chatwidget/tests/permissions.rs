@@ -405,6 +405,34 @@ async fn permissions_selection_emits_history_cell_when_selection_changes() {
 }
 
 #[tokio::test]
+async fn permission_config_updates_refresh_status_line() {
+    let (mut chat, _rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
+    chat.set_approval_policy(AskForApproval::Never);
+    chat.set_permission_profile(PermissionProfile::Disabled)
+        .expect("set permission profile");
+    chat.set_approvals_reviewer(ApprovalsReviewer::User);
+    chat.setup_status_line(
+        vec![StatusLineItem::Permissions, StatusLineItem::ApprovalMode],
+        /*use_theme_colors*/ true,
+    );
+
+    assert_eq!(
+        chat.status_line_text(),
+        Some("Full Access · never".to_string())
+    );
+
+    chat.set_approval_policy(AskForApproval::OnRequest);
+    chat.set_permission_profile(PermissionProfile::workspace_write())
+        .expect("set permission profile");
+    chat.set_approvals_reviewer(ApprovalsReviewer::AutoReview);
+
+    assert_eq!(
+        chat.status_line_text(),
+        Some("Workspace · auto-review".to_string())
+    );
+}
+
+#[tokio::test]
 async fn permissions_selection_history_snapshot_after_mode_switch() {
     let (mut chat, mut rx, _op_rx) = make_chatwidget_manual(/*model_override*/ None).await;
     #[cfg(target_os = "windows")]

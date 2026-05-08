@@ -2,6 +2,8 @@ use super::new_status_output;
 use super::new_status_output_with_rate_limits;
 use super::new_status_output_with_rate_limits_handle;
 use super::rate_limit_snapshot_display;
+use super::status_line_approval_mode_display;
+use super::status_line_permissions_display;
 use crate::history_cell::HistoryCell;
 use crate::legacy_core::config::Config;
 use crate::legacy_core::config::ConfigBuilder;
@@ -281,6 +283,11 @@ async fn status_permissions_non_default_workspace_write_uses_workspace_label() {
         permissions_text_for(&config).as_deref(),
         Some("Custom (workspace with network access, on-request)")
     );
+    assert_eq!(
+        status_line_permissions_display(&config),
+        "Custom permissions"
+    );
+    assert_eq!(status_line_approval_mode_display(&config), "on-request");
 }
 
 #[tokio::test]
@@ -387,6 +394,7 @@ async fn status_permissions_workspace_auto_review_shows_reviewer_label() {
         permissions_text_for(&config).as_deref(),
         Some("Workspace (auto-review)")
     );
+    assert_eq!(status_line_approval_mode_display(&config), "auto-review");
 }
 
 #[tokio::test]
@@ -468,6 +476,8 @@ async fn status_permissions_user_defined_profile_shows_name() {
         permissions_text_for(&config).as_deref(),
         Some("Profile locked (read-only, on-request)")
     );
+    assert_eq!(status_line_permissions_display(&config), "locked");
+    assert_eq!(status_line_approval_mode_display(&config), "on-request");
 }
 
 #[tokio::test]

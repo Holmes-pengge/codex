@@ -539,6 +539,37 @@ impl StatusHistoryCell {
     }
 }
 
+pub(crate) fn status_line_permissions_display(config: &Config) -> String {
+    let active_permission_profile = config.permissions.active_permission_profile();
+    if let Some(active_permission_profile) = active_permission_profile.as_ref()
+        && !active_permission_profile.id.starts_with(':')
+    {
+        return active_permission_profile.id.clone();
+    }
+
+    let permission_profile = config.permissions.permission_profile();
+    let sandbox = status_permission_summary(&permission_profile, config.cwd.as_path());
+    match sandbox.as_str() {
+        "read-only" => return "Read Only".to_string(),
+        "workspace" => return "Workspace".to_string(),
+        _ => {}
+    }
+    if permission_profile == PermissionProfile::Disabled {
+        return "Full Access".to_string();
+    }
+
+    "Custom permissions".to_string()
+}
+
+pub(crate) fn status_line_approval_mode_display(config: &Config) -> String {
+    let approval_policy = AskForApproval::from(config.permissions.approval_policy.value());
+    status_approval_label(
+        approval_policy,
+        config.approvals_reviewer,
+        &config.permissions.approval_policy.value().to_string(),
+    )
+}
+
 fn status_permission_summary(permission_profile: &PermissionProfile, cwd: &Path) -> String {
     let summary = summarize_permission_profile(permission_profile, cwd);
     if let Some(details) = summary.strip_prefix("read-only") {

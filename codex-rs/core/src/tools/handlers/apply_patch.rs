@@ -326,17 +326,17 @@ fn apply_patch_hook_tool_input(
             .flatten();
     let cwd = selected_environment.map(|environment| environment.cwd.clone());
 
-    if let Some(object) = tool_input.as_object_mut() {
-        if let Some(environment) = selected_environment {
-            object.insert(
-                "environment_id".to_string(),
-                serde_json::Value::String(environment.environment_id.clone()),
-            );
-            object.insert(
-                "cwd".to_string(),
-                serde_json::json!(environment.cwd.clone()),
-            );
-        }
+    if let Some(object) = tool_input.as_object_mut()
+        && let Some(environment) = selected_environment
+    {
+        object.insert(
+            "environment_id".to_string(),
+            serde_json::Value::String(environment.environment_id.clone()),
+        );
+        object.insert(
+            "cwd".to_string(),
+            serde_json::json!(environment.cwd.clone()),
+        );
     }
     Some((tool_input, cwd))
 }

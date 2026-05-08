@@ -329,10 +329,10 @@ fn apply_patch_hook_tool_input(
             Ok(None) => return Some((tool_input, None)),
             Err(_) => return None,
         };
-    if selected_environment.environment_id == codex_exec_server::LOCAL_ENVIRONMENT_ID {
-        return Some((tool_input, None));
-    }
     let cwd = Some(selected_environment.cwd.clone());
+    if selected_environment.environment_id == codex_exec_server::LOCAL_ENVIRONMENT_ID {
+        return Some((tool_input, cwd));
+    }
 
     if let Some(object) = tool_input.as_object_mut() {
         object.insert(

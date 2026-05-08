@@ -1122,6 +1122,10 @@ mod tests {
         [
             (absolute_path("/tmp/readme.txt"), "/tmp/readme.txt"),
             (absolute_path("/tmp/out.txt"), "/tmp/out.txt"),
+            (
+                absolute_path("/tmp/remote-worktree"),
+                "/tmp/remote-worktree",
+            ),
         ]
         .into_iter()
         .fold(rendered, |rendered, (path, normalized)| {
@@ -2043,7 +2047,7 @@ mod tests {
             keymap.approval,
             keymap.list,
         );
-        let rendered = render_overlay_lines(&view, /*width*/ 120);
+        let rendered = normalize_snapshot_paths(render_overlay_lines(&view, /*width*/ 120));
         assert_snapshot!(
             "approval_overlay_apply_patch_remote_prompt",
             rendered.as_str()

@@ -122,7 +122,7 @@ async fn pre_tool_use_payload_omits_local_environment_context_for_multi_environm
         handler.pre_tool_use_payload(&invocation),
         Some(PreToolUsePayload {
             tool_name: HookToolName::apply_patch(),
-            cwd: None,
+            cwd: Some(invocation.turn.cwd.clone()),
             tool_input: json!({ "command": patch }),
         })
     );
@@ -182,7 +182,7 @@ async fn pre_tool_use_payload_uses_freeform_remote_environment_header() {
             tool_name: HookToolName::apply_patch(),
             cwd: Some(environment.cwd.clone()),
             tool_input: json!({
-                "command": patch,
+                "command": sample_patch(),
                 "environment_id": &environment.environment_id,
                 "cwd": &environment.cwd,
             }),

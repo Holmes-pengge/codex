@@ -447,6 +447,7 @@ mod tests {
     fn apply_patch_approval_request_deserializes_legacy_shape_without_cwd() {
         let event: ApplyPatchApprovalRequestEvent = serde_json::from_value(serde_json::json!({
             "call_id": "call-1",
+            "started_at_ms": 0,
             "changes": {},
         }))
         .expect("legacy apply patch approval request should deserialize");

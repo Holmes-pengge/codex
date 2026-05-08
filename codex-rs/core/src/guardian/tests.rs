@@ -720,6 +720,24 @@ fn format_guardian_action_pretty_reports_no_truncation_for_small_payload() -> se
 }
 
 #[test]
+fn format_guardian_action_pretty_omits_empty_apply_patch_environment_id() -> serde_json::Result<()>
+{
+    let action = GuardianApprovalRequest::ApplyPatch {
+        id: "patch-1".to_string(),
+        environment_id: String::new(),
+        cwd: test_path_buf("/tmp").abs(),
+        files: Vec::new(),
+        patch: "line\n".to_string(),
+    };
+
+    let rendered = format_guardian_action_pretty(&action)?;
+
+    assert!(rendered.text.contains("\"tool\": \"apply_patch\""));
+    assert!(!rendered.text.contains("environment_id"));
+    Ok(())
+}
+
+#[test]
 fn guardian_approval_request_to_json_renders_mcp_tool_call_shape() -> serde_json::Result<()> {
     let action = GuardianApprovalRequest::McpToolCall {
         id: "call-1".to_string(),

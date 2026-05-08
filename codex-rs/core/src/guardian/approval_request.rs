@@ -322,7 +322,8 @@ pub(crate) fn guardian_approval_request_to_json(
                 "files": files,
                 "patch": patch,
             });
-            if environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+            if !environment_id.is_empty()
+                && environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
                 && let Value::Object(object) = &mut value
             {
                 object.insert(

@@ -2019,7 +2019,7 @@ impl Session {
             turn_id: turn_context.sub_id.clone(),
             started_at_ms: now_unix_timestamp_ms(),
             environment_id,
-            cwd,
+            cwd: Some(cwd),
             changes,
             reason,
             grant_root,

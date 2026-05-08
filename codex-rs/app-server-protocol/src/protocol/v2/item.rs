@@ -1336,6 +1336,14 @@ pub struct FileChangeRequestApprovalParams {
     /// Unix timestamp (in milliseconds) when this approval request started.
     #[ts(type = "number")]
     pub started_at_ms: i64,
+    /// Stable selected environment id for this patch apply.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub environment_id: Option<String>,
+    /// Selected working directory for this patch apply.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub cwd: Option<AbsolutePathBuf>,
     /// Optional explanatory reason (e.g. request for extra write access).
     #[ts(optional = nullable)]
     pub reason: Option<String>,

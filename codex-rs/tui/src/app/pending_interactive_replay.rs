@@ -635,6 +635,8 @@ mod tests {
                 turn_id: turn_id.to_string(),
                 item_id: call_id.to_string(),
                 started_at_ms: 0,
+                environment_id: None,
+                cwd: None,
                 reason: None,
                 grant_root: None,
             },

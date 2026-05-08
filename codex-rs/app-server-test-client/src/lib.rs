@@ -2022,6 +2022,8 @@ impl CodexClient {
             turn_id,
             item_id,
             started_at_ms: _,
+            environment_id,
+            cwd,
             reason,
             grant_root,
         } = params;
@@ -2031,6 +2033,12 @@ impl CodexClient {
         );
         if let Some(reason) = reason.as_deref() {
             println!("< reason: {reason}");
+        }
+        if let Some(environment_id) = environment_id.as_deref() {
+            println!("< environment: {environment_id}");
+        }
+        if let Some(cwd) = cwd.as_ref() {
+            println!("< cwd: {}", cwd.display());
         }
         if let Some(grant_root) = grant_root.as_deref() {
             println!("< grant root: {}", grant_root.display());

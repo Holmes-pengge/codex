@@ -9,6 +9,7 @@ use crate::exec_approval::handle_exec_approval_request;
 use crate::outgoing_message::OutgoingMessageSender;
 use crate::outgoing_message::OutgoingNotificationMeta;
 use crate::patch_approval::handle_patch_approval_request;
+use codex_config::AbsolutePathBuf;
 use codex_core::CodexThread;
 use codex_core::NewThread;
 use codex_core::ThreadManager;
@@ -291,7 +292,7 @@ async fn run_codex_tool_session_inner(
                             reason,
                             grant_root,
                             environment_id,
-                            cwd.map(codex_utils_absolute_path::AbsolutePathBuf::into_path_buf),
+                            cwd.map(AbsolutePathBuf::into_path_buf),
                             changes,
                             outgoing.clone(),
                             thread.clone(),

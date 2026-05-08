@@ -244,8 +244,15 @@ impl App {
                     additional_permissions,
                 }))
             }
-            ServerRequest::FileChangeRequestApproval { params, .. } => Some(
-                ThreadInteractiveRequest::Approval(ApprovalRequest::ApplyPatch {
+            ServerRequest::FileChangeRequestApproval { params, .. } => {
+                let cwd = match params.cwd.clone() {
+                    Some(cwd) => cwd,
+                    None => self
+                        .thread_cwd(thread_id)
+                        .await
+                        .unwrap_or_else(|| self.config.cwd.clone()),
+                };
+                Some(ThreadInteractiveRequest::Approval(ApprovalRequest::ApplyPatch {
                     thread_id,
                     thread_label,
                     id: params.item_id.clone(),
@@ -254,18 +261,14 @@ impl App {
                         .clone()
                         .filter(|id| id != codex_exec_server::LOCAL_ENVIRONMENT_ID),
                     reason: params.reason.clone(),
-                    cwd: params.cwd.clone().unwrap_or_else(|| {
-                        self.thread_cwd(thread_id)
-                            .await
-                            .unwrap_or_else(|| self.config.cwd.clone())
-                    }),
+                    cwd,
                     changes: self
                         .thread_file_change_changes(thread_id, &params.turn_id, &params.item_id)
                         .await
                         .map(crate::app_server_approval_conversions::file_update_changes_to_display)
                         .unwrap_or_default(),
-                }),
-            ),
+                }))
+            }
             ServerRequest::McpServerElicitationRequest { request_id, params } => {
                 if let Some(params) = AppLinkViewParams::from_url_app_server_request(
                     thread_id,

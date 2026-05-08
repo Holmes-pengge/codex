@@ -584,7 +584,6 @@ pub enum GuardianApprovalReviewAction {
     #[ts(rename_all = "camelCase")]
     ApplyPatch {
         #[serde(default)]
-        #[ts(optional = nullable)]
         environment_id: Option<String>,
         cwd: AbsolutePathBuf,
         files: Vec<AbsolutePathBuf>,

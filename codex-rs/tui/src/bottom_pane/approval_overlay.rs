@@ -2046,7 +2046,7 @@ mod tests {
         let rendered = render_overlay_lines(&view, /*width*/ 120);
         assert_snapshot!(
             "approval_overlay_apply_patch_remote_prompt",
-            rendered.clone()
+            rendered.as_str()
         );
         assert!(rendered.contains("Environment: remote"));
         assert!(rendered.contains("Working directory: /tmp/remote-worktree"));

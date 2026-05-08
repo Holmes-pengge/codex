@@ -152,8 +152,8 @@ async fn pre_tool_use_payload_includes_remote_environment_context() {
             cwd: Some(environment.cwd.clone()),
             tool_input: json!({
                 "command": patch,
-                "environment_id": environment.environment_id.clone(),
-                "cwd": environment.cwd.clone(),
+                "environment_id": &environment.environment_id,
+                "cwd": &environment.cwd,
             }),
         })
     );
@@ -183,8 +183,8 @@ async fn pre_tool_use_payload_uses_freeform_remote_environment_header() {
             cwd: Some(environment.cwd.clone()),
             tool_input: json!({
                 "command": patch,
-                "environment_id": environment.environment_id.clone(),
-                "cwd": environment.cwd.clone(),
+                "environment_id": &environment.environment_id,
+                "cwd": &environment.cwd,
             }),
         })
     );
@@ -262,8 +262,8 @@ async fn post_tool_use_payload_includes_remote_environment_context() {
             cwd: Some(environment.cwd.clone()),
             tool_input: json!({
                 "command": patch,
-                "environment_id": environment.environment_id.clone(),
-                "cwd": environment.cwd.clone(),
+                "environment_id": &environment.environment_id,
+                "cwd": &environment.cwd,
             }),
             tool_response: json!("Success. Updated files."),
         })

@@ -111,6 +111,7 @@ pub fn create_apply_patch_freeform_tool(multi_environment: bool) -> ToolSpec {
             syntax: "lark".to_string(),
             definition: if multi_environment {
                 APPLY_PATCH_LARK_GRAMMAR
+                    .replace("\r\n", "\n")
                     .replace(APPLY_PATCH_STRICT_START, APPLY_PATCH_WITH_ENV_START)
                     .replace(
                         APPLY_PATCH_BEGIN_PATCH_RULE,

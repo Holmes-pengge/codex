@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 fn multi_environment_apply_patch_grammar() -> String {
     APPLY_PATCH_LARK_GRAMMAR
+        .replace("\r\n", "\n")
         .replace(APPLY_PATCH_STRICT_START, APPLY_PATCH_WITH_ENV_START)
         .replace(
             APPLY_PATCH_BEGIN_PATCH_RULE,

@@ -217,19 +217,33 @@ impl Approvable<ApplyPatchRequest> for ApplyPatchRuntime {
         &self,
         req: &ApplyPatchRequest,
     ) -> Option<PermissionRequestPayload> {
+        let include_environment_context = !req.environment_id.is_empty()
+            && req.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID;
+        let mut tool_input = serde_json::json!({
+            "command": req.action.patch.clone(),
+        });
+        if let Some(object) = tool_input.as_object_mut()
+            && include_environment_context
+        {
+            object.insert(
+                "environment_id".to_string(),
+                serde_json::Value::String(req.environment_id.clone()),
+            );
+            object.insert("cwd".to_string(), serde_json::json!(req.action.cwd.clone()));
+        }
         Some(PermissionRequestPayload {
             tool_name: HookToolName::apply_patch(),
-            cwd: Some(req.action.cwd.clone()),
-            tool_input: serde_json::json!({
-                "command": req.action.patch.clone(),
-                "environment_id": req.environment_id.clone(),
-                "cwd": req.action.cwd.clone(),
-            }),
+            cwd: include_environment_context.then(|| req.action.cwd.clone()),
+            tool_input,
         })
     }
 }
 
 impl ToolRuntime<ApplyPatchRequest, ApplyPatchRuntimeOutput> for ApplyPatchRuntime {
+    fn sandbox_cwd<'a>(&self, req: &'a ApplyPatchRequest) -> Option<&'a AbsolutePathBuf> {
+        Some(&req.action.cwd)
+    }
+
     async fn run(
         &mut self,
         req: &ApplyPatchRequest,

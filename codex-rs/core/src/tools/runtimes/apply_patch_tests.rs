@@ -109,13 +109,34 @@ fn approval_keys_include_environment_id() {
 }
 
 #[test]
+fn sandbox_cwd_uses_patch_cwd() {
+    let runtime = ApplyPatchRuntime::new();
+    let path = std::env::temp_dir()
+        .join("apply-patch-sandbox-cwd.txt")
+        .abs();
+    let req = ApplyPatchRequest {
+        action: ApplyPatchAction::new_add_for_test(&path, "hello".to_string()),
+        environment_id: "remote".to_string(),
+        file_paths: vec![path],
+        changes: HashMap::new(),
+        exec_approval_requirement: ExecApprovalRequirement::NeedsApproval {
+            reason: None,
+            proposed_execpolicy_amendment: None,
+        },
+        additional_permissions: None,
+        permissions_preapproved: false,
+    };
+
+    assert_eq!(runtime.sandbox_cwd(&req), Some(&req.action.cwd));
+}
+
+#[test]
 fn permission_request_payload_uses_apply_patch_hook_name_and_aliases() {
     let runtime = ApplyPatchRuntime::new();
     let path = std::env::temp_dir()
         .join("apply-patch-permission-request-payload.txt")
         .abs();
     let action = ApplyPatchAction::new_add_for_test(&path, "hello".to_string());
-    let expected_cwd = action.cwd.clone();
     let expected_patch = action.patch.clone();
     let req = ApplyPatchRequest {
         action,
@@ -141,9 +162,42 @@ fn permission_request_payload_uses_apply_patch_hook_name_and_aliases() {
     );
     assert_eq!(
         payload.tool_input,
+        serde_json::json!({ "command": expected_patch })
+    );
+    assert_eq!(payload.cwd, None);
+}
+
+#[test]
+fn permission_request_payload_includes_remote_environment_context() {
+    let runtime = ApplyPatchRuntime::new();
+    let path = std::env::temp_dir()
+        .join("apply-patch-remote-permission-request-payload.txt")
+        .abs();
+    let action = ApplyPatchAction::new_add_for_test(&path, "hello".to_string());
+    let expected_cwd = action.cwd.clone();
+    let expected_patch = action.patch.clone();
+    let req = ApplyPatchRequest {
+        action,
+        environment_id: "remote".to_string(),
+        file_paths: vec![path],
+        changes: HashMap::new(),
+        exec_approval_requirement: ExecApprovalRequirement::NeedsApproval {
+            reason: None,
+            proposed_execpolicy_amendment: None,
+        },
+        additional_permissions: None,
+        permissions_preapproved: false,
+    };
+
+    let payload = runtime
+        .permission_request_payload(&req)
+        .expect("permission request payload");
+
+    assert_eq!(
+        payload.tool_input,
         serde_json::json!({
             "command": expected_patch,
-            "environment_id": "local",
+            "environment_id": "remote",
             "cwd": expected_cwd,
         })
     );

@@ -1,0 +1,14 @@
+---
+source: tui/src/bottom_pane/approval_overlay.rs
+expression: rendered.clone()
+---
+
+  Would you like to make the following edits?
+
+  Environment: remote
+  Working directory: /tmp/remote-worktree
+
+› 1. Yes, proceed (y)
+  2. No, and tell Codex what to do differently (esc)
+
+  Press enter to confirm or esc to cancel

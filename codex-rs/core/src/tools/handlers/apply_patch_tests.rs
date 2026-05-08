@@ -15,6 +15,7 @@ use tempfile::TempDir;
 use tokio::sync::Mutex;
 
 use crate::session::tests::make_session_and_context;
+use crate::session::turn_context::TurnEnvironment;
 use crate::tools::context::ToolInvocation;
 use crate::tools::hook_names::HookToolName;
 use crate::tools::registry::PostToolUsePayload;
@@ -40,6 +41,27 @@ async fn invocation_for_payload(payload: ToolPayload) -> ToolInvocation {
         source: crate::tools::context::ToolCallSource::Direct,
         payload,
     }
+}
+
+fn add_remote_environment(invocation: &mut ToolInvocation) -> TurnEnvironment {
+    let primary = invocation
+        .turn
+        .environments
+        .primary()
+        .expect("primary env")
+        .clone();
+    let remote = TurnEnvironment {
+        environment_id: "remote".to_string(),
+        environment: primary.environment,
+        cwd: primary.cwd.join("remote"),
+        shell: primary.shell,
+    };
+    Arc::get_mut(&mut invocation.turn)
+        .expect("unique turn context")
+        .environments
+        .turn_environments
+        .push(remote.clone());
+    remote
 }
 
 #[tokio::test]
@@ -81,7 +103,7 @@ async fn pre_tool_use_payload_uses_freeform_patch_input() {
 }
 
 #[tokio::test]
-async fn pre_tool_use_payload_includes_environment_context_for_multi_environment() {
+async fn pre_tool_use_payload_omits_local_environment_context_for_multi_environment() {
     let patch = sample_patch();
     let invocation = invocation_for_payload(ToolPayload::Function {
         arguments: json!({
@@ -91,7 +113,33 @@ async fn pre_tool_use_payload_includes_environment_context_for_multi_environment
         .to_string(),
     })
     .await;
-    let environment = invocation.turn.environments.primary().expect("primary env");
+    let handler = ApplyPatchHandler::new(
+        ApplyPatchToolType::Function,
+        /*multi_environment*/ true,
+    );
+
+    assert_eq!(
+        handler.pre_tool_use_payload(&invocation),
+        Some(PreToolUsePayload {
+            tool_name: HookToolName::apply_patch(),
+            cwd: None,
+            tool_input: json!({ "command": patch }),
+        })
+    );
+}
+
+#[tokio::test]
+async fn pre_tool_use_payload_includes_remote_environment_context() {
+    let patch = sample_patch();
+    let mut invocation = invocation_for_payload(ToolPayload::Function {
+        arguments: json!({
+            "input": patch,
+            "environment_id": "remote",
+        })
+        .to_string(),
+    })
+    .await;
+    let environment = add_remote_environment(&mut invocation);
     let handler = ApplyPatchHandler::new(
         ApplyPatchToolType::Function,
         /*multi_environment*/ true,
@@ -112,6 +160,61 @@ async fn pre_tool_use_payload_includes_environment_context_for_multi_environment
 }
 
 #[tokio::test]
+async fn pre_tool_use_payload_uses_freeform_remote_environment_header() {
+    let patch = r#"*** Begin Patch
+*** Environment ID: remote
+*** Add File: hello.txt
++hello
+*** End Patch"#;
+    let mut invocation = invocation_for_payload(ToolPayload::Custom {
+        input: patch.to_string(),
+    })
+    .await;
+    let environment = add_remote_environment(&mut invocation);
+    let handler = ApplyPatchHandler::new(
+        ApplyPatchToolType::Freeform,
+        /*multi_environment*/ true,
+    );
+
+    assert_eq!(
+        handler.pre_tool_use_payload(&invocation),
+        Some(PreToolUsePayload {
+            tool_name: HookToolName::apply_patch(),
+            cwd: Some(environment.cwd.clone()),
+            tool_input: json!({
+                "command": patch,
+                "environment_id": environment.environment_id.clone(),
+                "cwd": environment.cwd.clone(),
+            }),
+        })
+    );
+}
+
+#[tokio::test]
+async fn pre_tool_use_payload_rejects_environment_mismatch() {
+    let patch = r#"*** Begin Patch
+*** Environment ID: remote
+*** Add File: hello.txt
++hello
+*** End Patch"#;
+    let mut invocation = invocation_for_payload(ToolPayload::Function {
+        arguments: json!({
+            "input": patch,
+            "environment_id": "other",
+        })
+        .to_string(),
+    })
+    .await;
+    add_remote_environment(&mut invocation);
+    let handler = ApplyPatchHandler::new(
+        ApplyPatchToolType::Function,
+        /*multi_environment*/ true,
+    );
+
+    assert_eq!(handler.pre_tool_use_payload(&invocation), None);
+}
+
+#[tokio::test]
 async fn post_tool_use_payload_uses_patch_input_and_tool_output() {
     let patch = sample_patch();
     let payload = ToolPayload::Custom {
@@ -128,6 +231,40 @@ async fn post_tool_use_payload_uses_patch_input_and_tool_output() {
             tool_use_id: "call-apply-patch".to_string(),
             cwd: None,
             tool_input: json!({ "command": patch }),
+            tool_response: json!("Success. Updated files."),
+        })
+    );
+}
+
+#[tokio::test]
+async fn post_tool_use_payload_includes_remote_environment_context() {
+    let patch = sample_patch();
+    let mut invocation = invocation_for_payload(ToolPayload::Function {
+        arguments: json!({
+            "input": patch,
+            "environment_id": "remote",
+        })
+        .to_string(),
+    })
+    .await;
+    let environment = add_remote_environment(&mut invocation);
+    let output = ApplyPatchToolOutput::from_text("Success. Updated files.".to_string());
+    let handler = ApplyPatchHandler::new(
+        ApplyPatchToolType::Function,
+        /*multi_environment*/ true,
+    );
+
+    assert_eq!(
+        handler.post_tool_use_payload(&invocation, &output),
+        Some(PostToolUsePayload {
+            tool_name: HookToolName::apply_patch(),
+            tool_use_id: "call-apply-patch".to_string(),
+            cwd: Some(environment.cwd.clone()),
+            tool_input: json!({
+                "command": patch,
+                "environment_id": environment.environment_id.clone(),
+                "cwd": environment.cwd.clone(),
+            }),
             tool_response: json!("Success. Updated files."),
         })
     );

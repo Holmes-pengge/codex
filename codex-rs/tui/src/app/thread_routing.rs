@@ -259,7 +259,9 @@ impl App {
                     environment_id: params
                         .environment_id
                         .clone()
-                        .filter(|id| id != codex_exec_server::LOCAL_ENVIRONMENT_ID),
+                        .filter(|id| {
+                            !id.is_empty() && id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+                        }),
                     reason: params.reason.clone(),
                     cwd,
                     changes: self

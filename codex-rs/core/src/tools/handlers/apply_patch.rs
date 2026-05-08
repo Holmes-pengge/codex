@@ -296,11 +296,11 @@ fn apply_patch_hook_tool_input(
     if !allow_environment_id {
         return Some((tool_input, None));
     }
-    if function_environment_id
-        .as_deref()
-        .is_some_and(|environment_id| environment_id.trim().is_empty())
+    let function_environment_id = function_environment_id.as_deref();
+    if let Some(environment_id) = function_environment_id
+        && environment_id.trim().is_empty()
     {
-        return Some((tool_input, None));
+        return None;
     }
 
     let parsed_environment_id = codex_apply_patch::parse_patch_with_options(
@@ -311,31 +311,31 @@ fn apply_patch_hook_tool_input(
     )
     .ok()
     .and_then(|args| args.environment_id);
-    let function_environment_id = function_environment_id
-        .as_deref()
-        .filter(|environment_id| !environment_id.trim().is_empty());
     let requested_environment_id = match (parsed_environment_id.as_deref(), function_environment_id)
     {
-        (Some(parsed), Some(function)) if parsed != function => None,
+        (Some(parsed), Some(function)) if parsed != function => return None,
         (Some(environment_id), _) | (_, Some(environment_id)) => Some(environment_id),
         (None, None) => None,
     };
     let selected_environment =
-        resolve_tool_environment(invocation.turn.as_ref(), requested_environment_id)
-            .ok()
-            .flatten();
-    let cwd = selected_environment.map(|environment| environment.cwd.clone());
+        match resolve_tool_environment(invocation.turn.as_ref(), requested_environment_id) {
+            Ok(Some(environment)) => environment,
+            Ok(None) => return Some((tool_input, None)),
+            Err(_) => return None,
+        };
+    if selected_environment.environment_id == codex_exec_server::LOCAL_ENVIRONMENT_ID {
+        return Some((tool_input, None));
+    }
+    let cwd = Some(selected_environment.cwd.clone());
 
-    if let Some(object) = tool_input.as_object_mut()
-        && let Some(environment) = selected_environment
-    {
+    if let Some(object) = tool_input.as_object_mut() {
         object.insert(
             "environment_id".to_string(),
-            serde_json::Value::String(environment.environment_id.clone()),
+            serde_json::Value::String(selected_environment.environment_id.clone()),
         );
         object.insert(
             "cwd".to_string(),
-            serde_json::json!(environment.cwd.clone()),
+            serde_json::json!(selected_environment.cwd.clone()),
         );
     }
     Some((tool_input, cwd))

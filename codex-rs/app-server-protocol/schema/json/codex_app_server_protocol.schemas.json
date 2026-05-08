@@ -9271,8 +9271,11 @@
                 "$ref": "#/definitions/v2/AbsolutePathBuf"
               },
               "environmentId": {
-                "default": "",
-                "type": "string"
+                "default": null,
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "files": {
                 "items": {

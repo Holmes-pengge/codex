@@ -695,6 +695,7 @@ fn build_header(request: &ApprovalRequest) -> Box<dyn Renderable> {
             thread_label,
             environment_id,
             reason,
+            cwd,
             ..
         } => {
             let mut header: Vec<Box<dyn Renderable>> = Vec::new();
@@ -725,6 +726,10 @@ fn build_header(request: &ApprovalRequest) -> Box<dyn Renderable> {
                 header.push(Box::new(Line::from(vec![
                     "Environment: ".into(),
                     environment_id.clone().bold(),
+                ])));
+                header.push(Box::new(Line::from(vec![
+                    "Working directory: ".into(),
+                    cwd.display().to_string().dim(),
                 ])));
             }
             Box::new(ColumnRenderable::with(header))
@@ -2007,6 +2012,44 @@ mod tests {
         assert!(rendered.contains("Thread: Banach [worker]"));
         assert!(rendered.contains("o to open thread"));
         assert!(!rendered.contains("$ apply_patch"));
+    }
+
+    #[test]
+    fn apply_patch_prompt_with_environment_shows_cwd() {
+        let (tx, _rx) = unbounded_channel::<AppEvent>();
+        let tx = AppEventSender::new(tx);
+        let mut changes = HashMap::new();
+        changes.insert(
+            PathBuf::from("bug1.txt"),
+            FileChange::Add {
+                content: "one\ntwo\nthree\n".to_string(),
+            },
+        );
+        let cwd = absolute_path("/tmp/remote-worktree");
+        let request = ApprovalRequest::ApplyPatch {
+            thread_id: ThreadId::new(),
+            thread_label: None,
+            id: "test".to_string(),
+            environment_id: Some("remote".to_string()),
+            reason: None,
+            cwd,
+            changes,
+        };
+        let keymap = crate::keymap::RuntimeKeymap::defaults();
+        let view = ApprovalOverlay::new(
+            request,
+            tx,
+            Features::with_defaults(),
+            keymap.approval,
+            keymap.list,
+        );
+        let rendered = render_overlay_lines(&view, /*width*/ 120);
+        assert_snapshot!(
+            "approval_overlay_apply_patch_remote_prompt",
+            rendered.clone()
+        );
+        assert!(rendered.contains("Environment: remote"));
+        assert!(rendered.contains("Working directory: /tmp/remote-worktree"));
     }
 
     #[test]

@@ -1530,8 +1530,11 @@
               "$ref": "#/definitions/AbsolutePathBuf"
             },
             "environmentId": {
-              "default": "",
-              "type": "string"
+              "default": null,
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "files": {
               "items": {

@@ -584,7 +584,8 @@ pub enum GuardianApprovalReviewAction {
     #[ts(rename_all = "camelCase")]
     ApplyPatch {
         #[serde(default)]
-        environment_id: String,
+        #[ts(optional = nullable)]
+        environment_id: Option<String>,
         cwd: AbsolutePathBuf,
         files: Vec<AbsolutePathBuf>,
     },
@@ -641,7 +642,7 @@ impl From<CoreGuardianAssessmentAction> for GuardianApprovalReviewAction {
                 cwd,
                 files,
             } => Self::ApplyPatch {
-                environment_id,
+                environment_id: Some(environment_id),
                 cwd,
                 files,
             },
@@ -708,7 +709,7 @@ impl From<GuardianApprovalReviewAction> for CoreGuardianAssessmentAction {
                 cwd,
                 files,
             } => Self::ApplyPatch {
-                environment_id,
+                environment_id: environment_id.unwrap_or_default(),
                 cwd,
                 files,
             },

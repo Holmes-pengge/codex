@@ -233,7 +233,7 @@ impl Approvable<ApplyPatchRequest> for ApplyPatchRuntime {
         }
         Some(PermissionRequestPayload {
             tool_name: HookToolName::apply_patch(),
-            cwd: include_environment_context.then(|| req.action.cwd.clone()),
+            cwd: Some(req.action.cwd.clone()),
             tool_input,
         })
     }

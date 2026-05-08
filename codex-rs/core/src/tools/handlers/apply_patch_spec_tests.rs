@@ -66,8 +66,8 @@ fn create_apply_patch_json_tool_matches_expected_spec() {
                         ),),
                     )
                 ]),
-                Some(vec!["input".to_string()]),
-                Some(false.into())
+                /*required*/ Some(vec!["input".to_string()]),
+                /*additional_properties*/ Some(false.into())
             ),
             output_schema: None,
         })

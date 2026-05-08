@@ -151,7 +151,7 @@ async fn pre_tool_use_payload_includes_remote_environment_context() {
             tool_name: HookToolName::apply_patch(),
             cwd: Some(environment.cwd.clone()),
             tool_input: json!({
-                "command": patch,
+                "command": sample_patch(),
                 "environment_id": &environment.environment_id,
                 "cwd": &environment.cwd,
             }),

@@ -278,7 +278,7 @@ fn write_permissions_for_paths(
 ///
 /// The apply_patch tool can arrive as the older JSON/function shape or as a
 /// freeform custom tool call. Both represent the same file edit operation, so
-/// hooks see the raw patch body in `tool_input.command` either way.
+/// hooks see the patch body in `tool_input.command` either way.
 fn apply_patch_hook_tool_input(
     invocation: &ToolInvocation,
     allow_environment_id: bool,
@@ -292,9 +292,8 @@ fn apply_patch_hook_tool_input(
         _ => None,
     }?;
 
-    let mut tool_input = serde_json::json!({ "command": command });
     if !allow_environment_id {
-        return Some((tool_input, None));
+        return Some((serde_json::json!({ "command": command }), None));
     }
     let function_environment_id = function_environment_id.as_deref();
     if let Some(environment_id) = function_environment_id
@@ -303,20 +302,27 @@ fn apply_patch_hook_tool_input(
         return None;
     }
 
-    let parsed_environment_id = codex_apply_patch::parse_patch_with_options(
+    let parsed_args = codex_apply_patch::parse_patch_with_options(
         &command,
         ParseOptions {
             allow_environment_id: true,
         },
     )
-    .ok()
-    .and_then(|args| args.environment_id);
-    let requested_environment_id = match (parsed_environment_id.as_deref(), function_environment_id)
-    {
+    .ok();
+    let parsed_environment_id = parsed_args
+        .as_ref()
+        .and_then(|args| args.environment_id.as_deref());
+    let requested_environment_id = match (parsed_environment_id, function_environment_id) {
         (Some(parsed), Some(function)) if parsed != function => return None,
         (Some(environment_id), _) | (_, Some(environment_id)) => Some(environment_id),
         (None, None) => None,
     };
+    let command = parsed_args
+        .as_ref()
+        .filter(|args| args.environment_id.is_some())
+        .map(|args| args.patch.clone())
+        .unwrap_or(command);
+    let mut tool_input = serde_json::json!({ "command": command });
     let selected_environment =
         match resolve_tool_environment(invocation.turn.as_ref(), requested_environment_id) {
             Ok(Some(environment)) => environment,

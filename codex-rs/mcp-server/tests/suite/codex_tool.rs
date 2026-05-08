@@ -297,6 +297,7 @@ async fn patch_approval_triggers_elicitation() -> anyhow::Result<()> {
             expected_changes,
             /*grant_root*/ None, // No grant_root expected
             /*reason*/ None, // No reason expected
+            /*codex_cwd*/ Some(cwd.path().to_path_buf()),
             codex_request_id.to_string(),
             params.codex_event_id.clone(),
             params.thread_id,
@@ -445,6 +446,7 @@ fn create_expected_patch_approval_elicitation_request_params(
     changes: HashMap<PathBuf, FileChange>,
     grant_root: Option<PathBuf>,
     reason: Option<String>,
+    codex_cwd: Option<PathBuf>,
     codex_mcp_tool_call_id: String,
     codex_event_id: String,
     thread_id: codex_protocol::ThreadId,
@@ -452,6 +454,9 @@ fn create_expected_patch_approval_elicitation_request_params(
     let mut message_lines = Vec::new();
     if let Some(r) = &reason {
         message_lines.push(r.clone());
+    }
+    if let Some(cwd) = codex_cwd.as_ref() {
+        message_lines.push(format!("Working directory: {}", cwd.display()));
     }
     message_lines.push("Allow Codex to apply proposed code changes?".to_string());
     let params_json = serde_json::to_value(PatchApprovalElicitRequestParams {
@@ -464,7 +469,7 @@ fn create_expected_patch_approval_elicitation_request_params(
         codex_reason: reason,
         codex_grant_root: grant_root,
         codex_environment_id: None,
-        codex_cwd: None,
+        codex_cwd,
         codex_changes: changes,
         codex_call_id: "call1234".to_string(),
     })?;

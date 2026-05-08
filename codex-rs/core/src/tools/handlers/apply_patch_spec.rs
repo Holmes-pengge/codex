@@ -154,8 +154,8 @@ pub fn create_apply_patch_json_tool(multi_environment: bool) -> ToolSpec {
         defer_loading: None,
         parameters: JsonSchema::object(
             properties,
-            Some(vec!["input".to_string()]),
-            Some(false.into()),
+            /*required*/ Some(vec!["input".to_string()]),
+            /*additional_properties*/ Some(false.into()),
         ),
         output_schema: None,
     })

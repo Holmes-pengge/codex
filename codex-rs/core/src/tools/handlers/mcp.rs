@@ -44,6 +44,7 @@ impl ToolHandler for McpHandler {
 
         Some(PreToolUsePayload {
             tool_name: HookToolName::new(self.tool_name.display()),
+            cwd: None,
             tool_input: mcp_hook_tool_input(raw_arguments),
         })
     }
@@ -62,6 +63,7 @@ impl ToolHandler for McpHandler {
         Some(PostToolUsePayload {
             tool_name: HookToolName::new(self.tool_name.display()),
             tool_use_id: invocation.call_id.clone(),
+            cwd: None,
             tool_input: result.tool_input.clone(),
             tool_response,
         })
@@ -165,6 +167,7 @@ mod tests {
             }),
             Some(PreToolUsePayload {
                 tool_name: HookToolName::new("mcp__memory__create_entities"),
+                cwd: None,
                 tool_input: json!({
                     "entities": [{
                         "name": "Ada",
@@ -221,6 +224,7 @@ mod tests {
             Some(PostToolUsePayload {
                 tool_name: HookToolName::new("mcp__filesystem__read_file"),
                 tool_use_id: "call-mcp-post".to_string(),
+                cwd: None,
                 tool_input: json!({
                     "path": {
                         "file_id": "file_123"

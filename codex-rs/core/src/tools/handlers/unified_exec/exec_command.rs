@@ -129,6 +129,7 @@ impl ToolHandler for ExecCommandHandler {
             .ok()
             .map(|args| PreToolUsePayload {
                 tool_name: HookToolName::bash(),
+                cwd: None,
                 tool_input: serde_json::json!({ "command": args.cmd }),
             })
     }

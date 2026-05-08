@@ -512,7 +512,8 @@ pub(crate) async fn apply_bespoke_event_handling(
                 turn_id: event.turn_id.clone(),
                 item_id: item_id.clone(),
                 started_at_ms: event.started_at_ms,
-                environment_id: (!event.environment_id.is_empty())
+                environment_id: (!event.environment_id.is_empty()
+                    && event.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID)
                     .then_some(event.environment_id.clone()),
                 cwd: event.cwd.clone(),
                 reason: event.reason.clone(),

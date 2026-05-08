@@ -583,6 +583,8 @@ pub enum GuardianApprovalReviewAction {
     #[serde(rename_all = "camelCase")]
     #[ts(rename_all = "camelCase")]
     ApplyPatch {
+        #[serde(default)]
+        environment_id: String,
         cwd: AbsolutePathBuf,
         files: Vec<AbsolutePathBuf>,
     },
@@ -634,9 +636,15 @@ impl From<CoreGuardianAssessmentAction> for GuardianApprovalReviewAction {
                 argv,
                 cwd,
             },
-            CoreGuardianAssessmentAction::ApplyPatch { cwd, files } => {
-                Self::ApplyPatch { cwd, files }
-            }
+            CoreGuardianAssessmentAction::ApplyPatch {
+                environment_id,
+                cwd,
+                files,
+            } => Self::ApplyPatch {
+                environment_id,
+                cwd,
+                files,
+            },
             CoreGuardianAssessmentAction::NetworkAccess {
                 target,
                 host,
@@ -695,9 +703,15 @@ impl From<GuardianApprovalReviewAction> for CoreGuardianAssessmentAction {
                 argv,
                 cwd,
             },
-            GuardianApprovalReviewAction::ApplyPatch { cwd, files } => {
-                Self::ApplyPatch { cwd, files }
-            }
+            GuardianApprovalReviewAction::ApplyPatch {
+                environment_id,
+                cwd,
+                files,
+            } => Self::ApplyPatch {
+                environment_id,
+                cwd,
+                files,
+            },
             GuardianApprovalReviewAction::NetworkAccess {
                 target,
                 host,

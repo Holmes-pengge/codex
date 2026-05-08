@@ -29,6 +29,7 @@ use codex_protocol::protocol::HookRunSummary;
 use codex_protocol::protocol::HookSource;
 use codex_protocol::protocol::HookStartedEvent;
 use codex_protocol::user_input::UserInput;
+use codex_utils_absolute_path::AbsolutePathBuf;
 use serde_json::Value;
 
 use crate::context::ContextualUserFragment;
@@ -140,12 +141,13 @@ pub(crate) async fn run_pre_tool_use_hooks(
     turn_context: &Arc<TurnContext>,
     tool_use_id: String,
     tool_name: &HookToolName,
+    cwd: Option<&AbsolutePathBuf>,
     tool_input: &Value,
 ) -> Option<String> {
     let request = PreToolUseRequest {
         session_id: sess.conversation_id,
         turn_id: turn_context.sub_id.clone(),
-        cwd: turn_context.cwd.clone(),
+        cwd: cwd.cloned().unwrap_or_else(|| turn_context.cwd.clone()),
         transcript_path: sess.hook_transcript_path().await,
         model: turn_context.model_info.slug.clone(),
         permission_mode: hook_permission_mode(turn_context),
@@ -197,7 +199,11 @@ pub(crate) async fn run_permission_request_hooks(
     let request = PermissionRequestRequest {
         session_id: sess.conversation_id,
         turn_id: turn_context.sub_id.clone(),
-        cwd: turn_context.cwd.to_path_buf(),
+        cwd: payload
+            .cwd
+            .as_ref()
+            .map(AbsolutePathBuf::to_path_buf)
+            .unwrap_or_else(|| turn_context.cwd.to_path_buf()),
         transcript_path: sess.hook_transcript_path().await,
         model: turn_context.model_info.slug.clone(),
         permission_mode: hook_permission_mode(turn_context),
@@ -231,13 +237,14 @@ pub(crate) async fn run_post_tool_use_hooks(
     tool_use_id: String,
     tool_name: String,
     matcher_aliases: Vec<String>,
+    cwd: Option<AbsolutePathBuf>,
     tool_input: Value,
     tool_response: Value,
 ) -> PostToolUseOutcome {
     let request = PostToolUseRequest {
         session_id: sess.conversation_id,
         turn_id: turn_context.sub_id.clone(),
-        cwd: turn_context.cwd.clone(),
+        cwd: cwd.unwrap_or_else(|| turn_context.cwd.clone()),
         transcript_path: sess.hook_transcript_path().await,
         model: turn_context.model_info.slug.clone(),
         permission_mode: hook_permission_mode(turn_context),

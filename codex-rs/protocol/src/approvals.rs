@@ -147,6 +147,8 @@ pub enum GuardianAssessmentAction {
         cwd: AbsolutePathBuf,
     },
     ApplyPatch {
+        #[serde(default)]
+        environment_id: String,
         cwd: AbsolutePathBuf,
         files: Vec<AbsolutePathBuf>,
     },
@@ -418,6 +420,25 @@ mod tests {
                 source: GuardianCommandSource::Shell,
                 command: "rm -rf /tmp/guardian".to_string(),
                 cwd: test_path_buf("/tmp").abs(),
+            }
+        );
+    }
+
+    #[test]
+    fn guardian_assessment_action_deserializes_legacy_apply_patch_shape() {
+        let action: GuardianAssessmentAction = serde_json::from_value(serde_json::json!({
+            "type": "apply_patch",
+            "cwd": test_path_buf("/tmp"),
+            "files": [test_path_buf("/tmp/README.md")],
+        }))
+        .expect("legacy apply patch guardian action should deserialize");
+
+        assert_eq!(
+            action,
+            GuardianAssessmentAction::ApplyPatch {
+                environment_id: String::new(),
+                cwd: test_path_buf("/tmp").abs(),
+                files: vec![test_path_buf("/tmp/README.md").abs()],
             }
         );
     }

@@ -12,6 +12,7 @@ fn bash_permission_request_payload_omits_missing_description() {
         PermissionRequestPayload::bash("echo hi".to_string(), /*description*/ None),
         PermissionRequestPayload {
             tool_name: HookToolName::bash(),
+            cwd: None,
             tool_input: json!({ "command": "echo hi" }),
         }
     );
@@ -26,6 +27,7 @@ fn bash_permission_request_payload_includes_description_when_present() {
         ),
         PermissionRequestPayload {
             tool_name: HookToolName::bash(),
+            cwd: None,
             tool_input: json!({
                 "command": "echo hi",
                 "description": "network-access example.com",

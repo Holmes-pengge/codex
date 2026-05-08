@@ -279,7 +279,10 @@ fn write_permissions_for_paths(
 /// The apply_patch tool can arrive as the older JSON/function shape or as a
 /// freeform custom tool call. Both represent the same file edit operation, so
 /// hooks see the raw patch body in `tool_input.command` either way.
-fn apply_patch_hook_tool_input(invocation: &ToolInvocation) -> Option<serde_json::Value> {
+fn apply_patch_hook_tool_input(
+    invocation: &ToolInvocation,
+    allow_environment_id: bool,
+) -> Option<(serde_json::Value, Option<AbsolutePathBuf>)> {
     let (command, function_environment_id) = match &invocation.payload {
         ToolPayload::Function { arguments } => {
             let args = parse_arguments::<ApplyPatchToolArgs>(arguments).ok()?;
@@ -289,6 +292,17 @@ fn apply_patch_hook_tool_input(invocation: &ToolInvocation) -> Option<serde_json
         _ => None,
     }?;
 
+    let mut tool_input = serde_json::json!({ "command": command });
+    if !allow_environment_id {
+        return Some((tool_input, None));
+    }
+    if function_environment_id
+        .as_deref()
+        .is_some_and(|environment_id| environment_id.trim().is_empty())
+    {
+        return Some((tool_input, None));
+    }
+
     let parsed_environment_id = codex_apply_patch::parse_patch_with_options(
         &command,
         ParseOptions {
@@ -297,16 +311,21 @@ fn apply_patch_hook_tool_input(invocation: &ToolInvocation) -> Option<serde_json
     )
     .ok()
     .and_then(|args| args.environment_id);
-    let requested_environment_id = function_environment_id
+    let function_environment_id = function_environment_id
         .as_deref()
-        .or(parsed_environment_id.as_deref())
         .filter(|environment_id| !environment_id.trim().is_empty());
+    let requested_environment_id = match (parsed_environment_id.as_deref(), function_environment_id)
+    {
+        (Some(parsed), Some(function)) if parsed != function => None,
+        (Some(environment_id), _) | (_, Some(environment_id)) => Some(environment_id),
+        (None, None) => None,
+    };
     let selected_environment =
         resolve_tool_environment(invocation.turn.as_ref(), requested_environment_id)
             .ok()
             .flatten();
+    let cwd = selected_environment.map(|environment| environment.cwd.clone());
 
-    let mut tool_input = serde_json::json!({ "command": command });
     if let Some(object) = tool_input.as_object_mut() {
         if let Some(environment) = selected_environment {
             object.insert(
@@ -317,70 +336,9 @@ fn apply_patch_hook_tool_input(invocation: &ToolInvocation) -> Option<serde_json
                 "cwd".to_string(),
                 serde_json::json!(environment.cwd.clone()),
             );
-        } else if let Some(environment_id) = requested_environment_id {
-            object.insert(
-                "environment_id".to_string(),
-                serde_json::Value::String(environment_id.to_string()),
-            );
         }
     }
-    Some(tool_input)
-}
-
-fn reconcile_environment_id(
-    parsed_environment_id: Option<&str>,
-    function_environment_id: Option<&str>,
-    allow_environment_id: bool,
-) -> Result<Option<String>, FunctionCallError> {
-    if let Some(environment_id) = function_environment_id
-        && environment_id.trim().is_empty()
-    {
-        return Err(FunctionCallError::RespondToModel(
-            "apply_patch environment_id cannot be empty".to_string(),
-        ));
-    }
-    if !allow_environment_id
-        && (parsed_environment_id.is_some() || function_environment_id.is_some())
-    {
-        return Err(FunctionCallError::RespondToModel(
-            "apply_patch environment selection is unavailable for this turn".to_string(),
-        ));
-    }
-
-    match (parsed_environment_id, function_environment_id) {
-        (Some(parsed), Some(function)) if parsed != function => {
-            Err(FunctionCallError::RespondToModel(format!(
-                "apply_patch environment_id mismatch: patch header requested `{parsed}` but tool arguments requested `{function}`"
-            )))
-        }
-        (Some(environment_id), _) | (_, Some(environment_id)) => {
-            Ok(Some(environment_id.to_string()))
-        }
-        (None, None) => Ok(None),
-    }
-}
-
-fn select_patch_environment<'a>(
-    turn: &'a TurnContext,
-    requested_environment_id: Option<&str>,
-) -> Result<&'a crate::session::turn_context::TurnEnvironment, FunctionCallError> {
-    match requested_environment_id {
-        Some(environment_id) => turn
-            .environments
-            .turn_environments
-            .iter()
-            .find(|environment| environment.environment_id == environment_id)
-            .ok_or_else(|| {
-                FunctionCallError::RespondToModel(format!(
-                    "unknown turn environment id `{environment_id}`"
-                ))
-            }),
-        None => turn.environments.primary().ok_or_else(|| {
-            FunctionCallError::RespondToModel(
-                "apply_patch is unavailable in this session".to_string(),
-            )
-        }),
-    }
+    Some((tool_input, cwd))
 }
 
 async fn effective_patch_permissions(
@@ -454,9 +412,12 @@ impl ToolHandler for ApplyPatchHandler {
     }
 
     fn pre_tool_use_payload(&self, invocation: &ToolInvocation) -> Option<PreToolUsePayload> {
-        apply_patch_hook_tool_input(invocation).map(|tool_input| PreToolUsePayload {
-            tool_name: HookToolName::apply_patch(),
-            tool_input,
+        apply_patch_hook_tool_input(invocation, self.multi_environment).map(|(tool_input, cwd)| {
+            PreToolUsePayload {
+                tool_name: HookToolName::apply_patch(),
+                cwd,
+                tool_input,
+            }
         })
     }
 
@@ -467,10 +428,13 @@ impl ToolHandler for ApplyPatchHandler {
     ) -> Option<PostToolUsePayload> {
         let tool_response =
             result.post_tool_use_response(&invocation.call_id, &invocation.payload)?;
+        let (tool_input, hook_cwd) =
+            apply_patch_hook_tool_input(invocation, self.multi_environment)?;
         Some(PostToolUsePayload {
             tool_name: HookToolName::apply_patch(),
             tool_use_id: invocation.call_id.clone(),
-            tool_input: apply_patch_hook_tool_input(invocation)?,
+            cwd: hook_cwd,
+            tool_input,
             tool_response,
         })
     }
@@ -514,13 +478,50 @@ impl ToolHandler for ApplyPatchHandler {
                 codex_apply_patch::ApplyPatchError::from(err)
             ))
         })?;
-        let requested_environment_id = reconcile_environment_id(
+        let function_environment_id = function_environment_id.as_deref();
+        if let Some(environment_id) = function_environment_id
+            && environment_id.trim().is_empty()
+        {
+            return Err(FunctionCallError::RespondToModel(
+                "apply_patch environment_id cannot be empty".to_string(),
+            ));
+        }
+        if !allow_environment_id
+            && (args.environment_id.is_some() || function_environment_id.is_some())
+        {
+            return Err(FunctionCallError::RespondToModel(
+                "apply_patch environment selection is unavailable for this turn".to_string(),
+            ));
+        }
+        let requested_environment_id = match (
             args.environment_id.as_deref(),
-            function_environment_id.as_deref(),
-            allow_environment_id,
-        )?;
-        let selected_environment =
-            select_patch_environment(turn.as_ref(), requested_environment_id.as_deref())?;
+            function_environment_id,
+        ) {
+            (Some(parsed), Some(function)) if parsed != function => {
+                return Err(FunctionCallError::RespondToModel(format!(
+                    "apply_patch environment_id mismatch: patch header requested `{parsed}` but function parameter requested `{function}`"
+                )));
+            }
+            (Some(environment_id), _) | (_, Some(environment_id)) => Some(environment_id),
+            (None, None) => None,
+        };
+        let selected_environment = match requested_environment_id {
+            Some(environment_id) => turn
+                .environments
+                .turn_environments
+                .iter()
+                .find(|environment| environment.environment_id == environment_id)
+                .ok_or_else(|| {
+                    FunctionCallError::RespondToModel(format!(
+                        "unknown turn environment id `{environment_id}`"
+                    ))
+                })?,
+            None => turn.environments.primary().ok_or_else(|| {
+                FunctionCallError::RespondToModel(
+                    "apply_patch is unavailable in this session".to_string(),
+                )
+            })?,
+        };
         let fs = selected_environment.environment.get_filesystem();
         let sandbox = selected_environment.environment.is_remote().then(|| {
             turn.file_system_sandbox_context_for_cwd(
@@ -652,8 +653,9 @@ pub(crate) async fn intercept_apply_patch(
     call_id: &str,
     tool_name: &str,
 ) -> Result<Option<FunctionToolOutput>, FunctionCallError> {
-    let sandbox = environment_is_remote
-        .then(|| turn.file_system_sandbox_context(/*additional_permissions*/ None));
+    let sandbox = environment_is_remote.then(|| {
+        turn.file_system_sandbox_context_for_cwd(cwd.clone(), /*additional_permissions*/ None)
+    });
     match codex_apply_patch::maybe_parse_apply_patch_verified(command, cwd, fs, sandbox.as_ref())
         .await
     {

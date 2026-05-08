@@ -3474,6 +3474,20 @@ impl ChatWidget {
                 .map(|reason| format!("{subject}: {reason}"))
                 .unwrap_or_else(|| subject.to_string())
         };
+        let non_local_environment = |environment_id: &str| {
+            !environment_id.is_empty() && environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+        };
+        let apply_patch_request_summary = |files: &[AbsolutePathBuf], environment_id: &str| {
+            let mut summary = if files.len() == 1 {
+                format!("a patch touching {}", files[0].display())
+            } else {
+                format!("a patch touching {} files", files.len())
+            };
+            if non_local_environment(environment_id) {
+                summary.push_str(&format!(" in environment {environment_id}"));
+            }
+            summary
+        };
         let guardian_action_summary = |action: &GuardianAssessmentAction| match action {
             GuardianAssessmentAction::Command { command, .. } => Some(command.clone()),
             GuardianAssessmentAction::Execve { program, argv, .. } => {
@@ -3486,11 +3500,21 @@ impl ChatWidget {
                     .ok()
                     .or_else(|| Some(command.join(" ")))
             }
-            GuardianAssessmentAction::ApplyPatch { files, .. } => Some(if files.len() == 1 {
-                format!("apply_patch touching {}", files[0].display())
-            } else {
-                format!("apply_patch touching {} files", files.len())
-            }),
+            GuardianAssessmentAction::ApplyPatch {
+                environment_id,
+                files,
+                ..
+            } => {
+                let mut summary = if files.len() == 1 {
+                    format!("apply_patch touching {}", files[0].display())
+                } else {
+                    format!("apply_patch touching {} files", files.len())
+                };
+                if non_local_environment(environment_id) {
+                    summary.push_str(&format!(" in environment {environment_id}"));
+                }
+                Some(summary)
+            }
             GuardianAssessmentAction::NetworkAccess { target, .. } => {
                 Some(format!("network access to {target}"))
             }
@@ -3594,12 +3618,23 @@ impl ChatWidget {
                 )
             } else {
                 match &ev.action {
+                    GuardianAssessmentAction::ApplyPatch {
+                        environment_id,
+                        files,
+                        ..
+                    } if non_local_environment(environment_id) => {
+                        history_cell::new_guardian_timed_out_action_request(format!(
+                            "codex could apply {}",
+                            apply_patch_request_summary(files, environment_id)
+                        ))
+                    }
                     GuardianAssessmentAction::ApplyPatch { files, .. } => {
-                        let files = files
-                            .iter()
-                            .map(|path| path.display().to_string())
-                            .collect::<Vec<_>>();
-                        history_cell::new_guardian_timed_out_patch_request(files)
+                        history_cell::new_guardian_timed_out_patch_request(
+                            files
+                                .iter()
+                                .map(|path| path.display().to_string())
+                                .collect(),
+                        )
                     }
                     GuardianAssessmentAction::McpToolCall {
                         server, tool_name, ..
@@ -3638,12 +3673,23 @@ impl ChatWidget {
             )
         } else {
             match &ev.action {
+                GuardianAssessmentAction::ApplyPatch {
+                    environment_id,
+                    files,
+                    ..
+                } if non_local_environment(environment_id) => {
+                    history_cell::new_guardian_denied_action_request(format!(
+                        "codex to apply {}",
+                        apply_patch_request_summary(files, environment_id)
+                    ))
+                }
                 GuardianAssessmentAction::ApplyPatch { files, .. } => {
-                    let files = files
-                        .iter()
-                        .map(|path| path.display().to_string())
-                        .collect::<Vec<_>>();
-                    history_cell::new_guardian_denied_patch_request(files)
+                    history_cell::new_guardian_denied_patch_request(
+                        files
+                            .iter()
+                            .map(|path| path.display().to_string())
+                            .collect(),
+                    )
                 }
                 GuardianAssessmentAction::McpToolCall {
                     server, tool_name, ..
@@ -4548,7 +4594,9 @@ impl ChatWidget {
             thread_id: self.thread_id.unwrap_or_default(),
             thread_label: None,
             id: ev.call_id,
-            environment_id: (!ev.environment_id.is_empty()).then_some(ev.environment_id.clone()),
+            environment_id: (!ev.environment_id.is_empty()
+                && ev.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID)
+                .then_some(ev.environment_id.clone()),
             reason: ev.reason,
             changes: ev.changes.clone(),
             cwd: ev.cwd.clone(),

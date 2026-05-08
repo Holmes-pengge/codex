@@ -1218,6 +1218,7 @@ async fn maybe_request_mcp_tool_approval(
         call_id,
         PermissionRequestPayload {
             tool_name: HookToolName::new(hook_tool_name),
+            cwd: None,
             tool_input: invocation
                 .arguments
                 .clone()

@@ -1,11 +1,10 @@
 //! This module is responsible for parsing & validating a patch into a list of "hunks".
 //! (It does not attempt to actually check that the patch can be applied to the filesystem.)
 //!
-//! The official Lark grammar for the apply-patch format is:
+//! The default Lark grammar for the apply-patch format is:
 //!
-//! start: begin_patch environment_id? hunk+ end_patch
+//! start: begin_patch hunk+ end_patch
 //! begin_patch: "*** Begin Patch" LF
-//! environment_id: "*** Environment ID: " /(.+)/ LF
 //! end_patch: "*** End Patch" LF?
 //!
 //! hunk: add_hunk | delete_hunk | update_hunk
@@ -20,6 +19,11 @@
 //! change_context: ("@@" | "@@ " /(.+)/) LF
 //! change_line: ("+" | "-" | " ") /(.+)/ LF
 //! eof_line: "*** End of File" LF
+//!
+//! Multi-environment tool specs opt into one extra metadata line immediately
+//! after `*** Begin Patch`:
+//!
+//! environment_id: "*** Environment ID: " /(.+)/ LF
 //!
 //! The parser below is a little more lenient than the explicit spec and allows for
 //! leading/trailing whitespace around patch markers.

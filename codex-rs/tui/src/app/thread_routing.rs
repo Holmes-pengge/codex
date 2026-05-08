@@ -249,12 +249,16 @@ impl App {
                     thread_id,
                     thread_label,
                     id: params.item_id.clone(),
-                    environment_id: None,
+                    environment_id: params
+                        .environment_id
+                        .clone()
+                        .filter(|id| id != codex_exec_server::LOCAL_ENVIRONMENT_ID),
                     reason: params.reason.clone(),
-                    cwd: self
-                        .thread_cwd(thread_id)
-                        .await
-                        .unwrap_or_else(|| self.config.cwd.clone()),
+                    cwd: params.cwd.clone().unwrap_or_else(|| {
+                        self.thread_cwd(thread_id)
+                            .await
+                            .unwrap_or_else(|| self.config.cwd.clone())
+                    }),
                     changes: self
                         .thread_file_change_changes(thread_id, &params.turn_id, &params.item_id)
                         .await

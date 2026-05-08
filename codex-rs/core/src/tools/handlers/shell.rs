@@ -88,6 +88,7 @@ struct RunExecLikeArgs {
 fn shell_function_pre_tool_use_payload(invocation: &ToolInvocation) -> Option<PreToolUsePayload> {
     shell_function_payload_command(&invocation.payload).map(|command| PreToolUsePayload {
         tool_name: HookToolName::bash(),
+        cwd: None,
         tool_input: serde_json::json!({ "command": command }),
     })
 }
@@ -101,6 +102,7 @@ fn shell_function_post_tool_use_payload(
     Some(PostToolUsePayload {
         tool_name: HookToolName::bash(),
         tool_use_id: invocation.call_id.clone(),
+        cwd: None,
         tool_input: serde_json::json!({ "command": command }),
         tool_response,
     })

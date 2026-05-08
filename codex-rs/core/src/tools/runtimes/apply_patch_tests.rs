@@ -115,6 +115,7 @@ fn permission_request_payload_uses_apply_patch_hook_name_and_aliases() {
         .join("apply-patch-permission-request-payload.txt")
         .abs();
     let action = ApplyPatchAction::new_add_for_test(&path, "hello".to_string());
+    let expected_cwd = action.cwd.clone();
     let expected_patch = action.patch.clone();
     let req = ApplyPatchRequest {
         action,
@@ -143,8 +144,10 @@ fn permission_request_payload_uses_apply_patch_hook_name_and_aliases() {
         serde_json::json!({
             "command": expected_patch,
             "environment_id": "local",
+            "cwd": expected_cwd,
         })
     );
+    assert_eq!(payload.cwd, Some(expected_cwd));
 }
 
 #[test]

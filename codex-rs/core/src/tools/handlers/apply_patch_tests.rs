@@ -49,18 +49,14 @@ async fn pre_tool_use_payload_uses_json_patch_input() {
         arguments: json!({ "input": patch }).to_string(),
     };
     let invocation = invocation_for_payload(payload).await;
-    let environment = invocation.turn.environments.primary().expect("primary env");
     let handler = ApplyPatchHandler::default();
 
     assert_eq!(
         handler.pre_tool_use_payload(&invocation),
         Some(PreToolUsePayload {
             tool_name: HookToolName::apply_patch(),
-            tool_input: json!({
-                "command": patch,
-                "environment_id": environment.environment_id.clone(),
-                "cwd": environment.cwd.clone(),
-            }),
+            cwd: None,
+            tool_input: json!({ "command": patch }),
         })
     );
 }
@@ -72,13 +68,40 @@ async fn pre_tool_use_payload_uses_freeform_patch_input() {
         input: patch.to_string(),
     };
     let invocation = invocation_for_payload(payload).await;
-    let environment = invocation.turn.environments.primary().expect("primary env");
     let handler = ApplyPatchHandler::default();
 
     assert_eq!(
         handler.pre_tool_use_payload(&invocation),
         Some(PreToolUsePayload {
             tool_name: HookToolName::apply_patch(),
+            cwd: None,
+            tool_input: json!({ "command": patch }),
+        })
+    );
+}
+
+#[tokio::test]
+async fn pre_tool_use_payload_includes_environment_context_for_multi_environment() {
+    let patch = sample_patch();
+    let invocation = invocation_for_payload(ToolPayload::Function {
+        arguments: json!({
+            "input": patch,
+            "environment_id": codex_exec_server::LOCAL_ENVIRONMENT_ID,
+        })
+        .to_string(),
+    })
+    .await;
+    let environment = invocation.turn.environments.primary().expect("primary env");
+    let handler = ApplyPatchHandler::new(
+        ApplyPatchToolType::Function,
+        /*multi_environment*/ true,
+    );
+
+    assert_eq!(
+        handler.pre_tool_use_payload(&invocation),
+        Some(PreToolUsePayload {
+            tool_name: HookToolName::apply_patch(),
+            cwd: Some(environment.cwd.clone()),
             tool_input: json!({
                 "command": patch,
                 "environment_id": environment.environment_id.clone(),
@@ -95,7 +118,6 @@ async fn post_tool_use_payload_uses_patch_input_and_tool_output() {
         input: patch.to_string(),
     };
     let invocation = invocation_for_payload(payload).await;
-    let environment = invocation.turn.environments.primary().expect("primary env");
     let output = ApplyPatchToolOutput::from_text("Success. Updated files.".to_string());
     let handler = ApplyPatchHandler::default();
 
@@ -104,11 +126,8 @@ async fn post_tool_use_payload_uses_patch_input_and_tool_output() {
         Some(PostToolUsePayload {
             tool_name: HookToolName::apply_patch(),
             tool_use_id: "call-apply-patch".to_string(),
-            tool_input: json!({
-                "command": patch,
-                "environment_id": environment.environment_id.clone(),
-                "cwd": environment.cwd.clone(),
-            }),
+            cwd: None,
+            tool_input: json!({ "command": patch }),
             tool_response: json!("Success. Updated files."),
         })
     );

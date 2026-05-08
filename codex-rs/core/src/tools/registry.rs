@@ -31,6 +31,7 @@ use codex_protocol::protocol::EventMsg;
 use codex_tools::ConfiguredToolSpec;
 use codex_tools::ToolName;
 use codex_tools::ToolSpec;
+use codex_utils_absolute_path::AbsolutePathBuf;
 use codex_utils_readiness::Readiness;
 use futures::future::BoxFuture;
 use serde_json::Value;
@@ -149,6 +150,12 @@ pub(crate) struct PreToolUsePayload {
     /// The canonical name is serialized to hook stdin, while aliases are used
     /// only for matcher compatibility.
     pub(crate) tool_name: HookToolName,
+    /// Tool-selected cwd for hook request context.
+    ///
+    /// Most tools use the turn cwd. Tools that can target another environment
+    /// or working directory set this so hook policy sees the same authority
+    /// boundary as execution.
+    pub(crate) cwd: Option<AbsolutePathBuf>,
     /// Tool-specific input exposed at `tool_input`.
     ///
     /// Shell-like tools use `{ "command": ... }`; MCP tools use their resolved
@@ -165,6 +172,8 @@ pub(crate) struct PostToolUsePayload {
     pub(crate) tool_name: HookToolName,
     /// The originating tool-use id exposed at `tool_use_id`.
     pub(crate) tool_use_id: String,
+    /// Tool-selected cwd for hook request context.
+    pub(crate) cwd: Option<AbsolutePathBuf>,
     /// Tool-specific input exposed at `tool_input`.
     pub(crate) tool_input: Value,
     /// Tool result exposed at `tool_response`.
@@ -365,6 +374,7 @@ impl ToolRegistry {
                 &invocation.turn,
                 invocation.call_id.clone(),
                 &pre_tool_use_payload.tool_name,
+                pre_tool_use_payload.cwd.as_ref(),
                 &pre_tool_use_payload.tool_input,
             )
             .await
@@ -432,6 +442,7 @@ impl ToolRegistry {
                     post_tool_use_payload.tool_use_id,
                     post_tool_use_payload.tool_name.name().to_string(),
                     post_tool_use_payload.tool_name.matcher_aliases().to_vec(),
+                    post_tool_use_payload.cwd,
                     post_tool_use_payload.tool_input,
                     post_tool_use_payload.tool_response,
                 )

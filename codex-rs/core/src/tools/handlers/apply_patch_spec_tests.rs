@@ -26,6 +26,17 @@ fn create_apply_patch_freeform_tool_matches_expected_spec() {
             },
         })
     );
+    let ToolSpec::Freeform(tool) =
+        create_apply_patch_freeform_tool(/*multi_environment*/ true)
+    else {
+        panic!("expected freeform tool");
+    };
+    assert!(tool.format.definition.contains(APPLY_PATCH_WITH_ENV_START));
+    assert!(
+        tool.format
+            .definition
+            .contains(APPLY_PATCH_ENVIRONMENT_RULE)
+    );
 }
 
 #[test]

@@ -1529,6 +1529,10 @@
             "cwd": {
               "$ref": "#/definitions/AbsolutePathBuf"
             },
+            "environmentId": {
+              "default": "",
+              "type": "string"
+            },
             "files": {
               "items": {
                 "$ref": "#/definitions/AbsolutePathBuf"

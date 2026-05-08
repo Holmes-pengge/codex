@@ -476,6 +476,66 @@ async fn apply_patch_multi_environment_uses_remote_executor() -> anyhow::Result<
         },
     ];
 
+    let default_file_name = "multi-env-default-local-target.txt";
+    let default_local_path = test.cwd.path().join(default_file_name);
+    let default_remote_path = remote_cwd.join(default_file_name);
+    let default_call_id = "apply-patch-multi-env-default";
+    let default_patch = format!(
+        r#"*** Begin Patch
+*** Add File: {default_file_name}
++patched via default local environment
+*** End Patch"#
+    );
+    let default_arguments = serde_json::to_string(&json!({
+        "input": default_patch,
+    }))?;
+
+    responses::mount_sse_once(
+        &server,
+        sse(vec![
+            ev_response_created("resp-1"),
+            ev_function_call(default_call_id, "apply_patch", &default_arguments),
+            ev_completed("resp-1"),
+        ]),
+    )
+    .await;
+    let default_output_mock = responses::mount_sse_once(
+        &server,
+        sse(vec![
+            ev_assistant_message("msg-1", "default patch complete"),
+            ev_completed("resp-2"),
+        ]),
+    )
+    .await;
+
+    test.submit_turn_with_environments(
+        "apply the patch without an explicit environment id",
+        Some(turn_environments.clone()),
+    )
+    .await?;
+
+    assert_eq!(
+        fs::read_to_string(&default_local_path)?,
+        "patched via default local environment\n"
+    );
+    assert!(
+        test.fs()
+            .read_file(&default_remote_path, /*sandbox*/ None)
+            .await
+            .is_err(),
+        "omitted environment_id patch should not write remotely"
+    );
+
+    let (default_output_text, default_success_flag) =
+        call_output(&default_output_mock.single_request(), default_call_id);
+    assert!(
+        default_output_text.contains("Success."),
+        "expected success output for default apply_patch, got {default_output_text:?}"
+    );
+    if let Some(default_success_flag) = default_success_flag {
+        assert!(default_success_flag, "expected success=true when provided");
+    }
+
     let function_file_name = "remote-function-target.txt";
     let function_local_path = test.cwd.path().join(function_file_name);
     let function_remote_path = remote_cwd.join(function_file_name);
@@ -494,17 +554,17 @@ async fn apply_patch_multi_environment_uses_remote_executor() -> anyhow::Result<
     responses::mount_sse_once(
         &server,
         sse(vec![
-            ev_response_created("resp-1"),
+            ev_response_created("resp-3"),
             ev_function_call(function_call_id, "apply_patch", &function_arguments),
-            ev_completed("resp-1"),
+            ev_completed("resp-3"),
         ]),
     )
     .await;
     let function_output_mock = responses::mount_sse_once(
         &server,
         sse(vec![
-            ev_assistant_message("msg-1", "function patch complete"),
-            ev_completed("resp-2"),
+            ev_assistant_message("msg-2", "function patch complete"),
+            ev_completed("resp-4"),
         ]),
     )
     .await;
@@ -553,17 +613,17 @@ async fn apply_patch_multi_environment_uses_remote_executor() -> anyhow::Result<
     responses::mount_sse_once(
         &server,
         sse(vec![
-            ev_response_created("resp-3"),
+            ev_response_created("resp-5"),
             ev_apply_patch_custom_tool_call(freeform_call_id, &freeform_patch),
-            ev_completed("resp-3"),
+            ev_completed("resp-5"),
         ]),
     )
     .await;
     let freeform_output_mock = responses::mount_sse_once(
         &server,
         sse(vec![
-            ev_assistant_message("msg-2", "freeform patch complete"),
-            ev_completed("resp-4"),
+            ev_assistant_message("msg-3", "freeform patch complete"),
+            ev_completed("resp-6"),
         ]),
     )
     .await;

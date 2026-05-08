@@ -135,6 +135,7 @@ pub(crate) struct ApprovalCtx<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PermissionRequestPayload {
     pub tool_name: HookToolName,
+    pub cwd: Option<AbsolutePathBuf>,
     pub tool_input: serde_json::Value,
 }
 
@@ -151,6 +152,7 @@ impl PermissionRequestPayload {
 
         Self {
             tool_name: HookToolName::bash(),
+            cwd: None,
             tool_input: serde_json::Value::Object(tool_input),
         }
     }

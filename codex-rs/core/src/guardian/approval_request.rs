@@ -398,12 +398,16 @@ pub(crate) fn guardian_assessment_action(
             argv: argv.clone(),
             cwd: cwd.clone(),
         },
-        GuardianApprovalRequest::ApplyPatch { cwd, files, .. } => {
-            GuardianAssessmentAction::ApplyPatch {
-                cwd: cwd.clone(),
-                files: files.clone(),
-            }
-        }
+        GuardianApprovalRequest::ApplyPatch {
+            environment_id,
+            cwd,
+            files,
+            ..
+        } => GuardianAssessmentAction::ApplyPatch {
+            environment_id: environment_id.clone(),
+            cwd: cwd.clone(),
+            files: files.clone(),
+        },
         GuardianApprovalRequest::NetworkAccess {
             id: _id,
             turn_id: _turn_id,

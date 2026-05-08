@@ -9270,6 +9270,10 @@
               "cwd": {
                 "$ref": "#/definitions/v2/AbsolutePathBuf"
               },
+              "environmentId": {
+                "default": "",
+                "type": "string"
+              },
               "files": {
                 "items": {
                   "$ref": "#/definitions/v2/AbsolutePathBuf"

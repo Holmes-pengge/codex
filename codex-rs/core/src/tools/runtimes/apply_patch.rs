@@ -219,9 +219,11 @@ impl Approvable<ApplyPatchRequest> for ApplyPatchRuntime {
     ) -> Option<PermissionRequestPayload> {
         Some(PermissionRequestPayload {
             tool_name: HookToolName::apply_patch(),
+            cwd: Some(req.action.cwd.clone()),
             tool_input: serde_json::json!({
                 "command": req.action.patch.clone(),
                 "environment_id": req.environment_id.clone(),
+                "cwd": req.action.cwd.clone(),
             }),
         })
     }

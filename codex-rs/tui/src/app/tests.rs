@@ -2633,6 +2633,7 @@ async fn inactive_thread_exec_approval_splits_shell_wrapped_command() {
 async fn inactive_thread_file_change_approval_recovers_buffered_changes() {
     let (mut app, mut app_event_rx, _op_rx) = make_test_app_with_channels().await;
     let thread_id = ThreadId::new();
+    let patch_cwd = test_absolute_path("/tmp/remote-patch");
     app.enqueue_thread_notification(
         thread_id,
         ServerNotification::ItemStarted(ItemStartedNotification {
@@ -2660,8 +2661,8 @@ async fn inactive_thread_file_change_approval_recovers_buffered_changes() {
             turn_id: "turn-approval".to_string(),
             item_id: "patch-approval".to_string(),
             started_at_ms: 0,
-            environment_id: None,
-            cwd: None,
+            environment_id: Some("remote".to_string()),
+            cwd: Some(patch_cwd.clone()),
             reason: Some("command failed; retry without sandbox?".to_string()),
             grant_root: None,
         },
@@ -2673,11 +2674,17 @@ async fn inactive_thread_file_change_approval_recovers_buffered_changes() {
         .expect("expected file change approval request");
 
     let ThreadInteractiveRequest::Approval(ApprovalRequest::ApplyPatch {
-        changes, reason, ..
+        changes,
+        environment_id,
+        reason,
+        cwd,
+        ..
     }) = &request
     else {
         panic!("expected apply-patch approval request");
     };
+    assert_eq!(environment_id, &Some("remote".to_string()));
+    assert_eq!(cwd, &patch_cwd);
     assert_eq!(
         changes,
         &HashMap::from([(

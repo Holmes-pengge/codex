@@ -640,11 +640,18 @@ impl From<CoreGuardianAssessmentAction> for GuardianApprovalReviewAction {
                 environment_id,
                 cwd,
                 files,
-            } => Self::ApplyPatch {
-                environment_id: Some(environment_id),
-                cwd,
-                files,
-            },
+            } => {
+                let environment_id = if environment_id.is_empty() {
+                    None
+                } else {
+                    Some(environment_id)
+                };
+                Self::ApplyPatch {
+                    environment_id,
+                    cwd,
+                    files,
+                }
+            }
             CoreGuardianAssessmentAction::NetworkAccess {
                 target,
                 host,

@@ -147,7 +147,7 @@ pub enum GuardianAssessmentAction {
         cwd: AbsolutePathBuf,
     },
     ApplyPatch {
-        #[serde(default)]
+        #[serde(default, skip_serializing_if = "String::is_empty")]
         environment_id: String,
         cwd: AbsolutePathBuf,
         files: Vec<AbsolutePathBuf>,

@@ -506,16 +506,18 @@ pub(crate) async fn apply_bespoke_event_handling(
                 .note_permission_requested(&conversation_id.to_string())
                 .await;
             let item_id = event.call_id.clone();
+            let environment_id = (!event.environment_id.is_empty()
+                && event.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID)
+                .then_some(event.environment_id.clone());
+            let cwd = environment_id.as_ref().map(|_| event.cwd.clone());
 
             let params = FileChangeRequestApprovalParams {
                 thread_id: conversation_id.to_string(),
                 turn_id: event.turn_id.clone(),
                 item_id: item_id.clone(),
                 started_at_ms: event.started_at_ms,
-                environment_id: (!event.environment_id.is_empty()
-                    && event.environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID)
-                    .then_some(event.environment_id.clone()),
-                cwd: event.cwd.clone(),
+                environment_id,
+                cwd,
                 reason: event.reason.clone(),
                 grant_root: event.grant_root.clone(),
             };

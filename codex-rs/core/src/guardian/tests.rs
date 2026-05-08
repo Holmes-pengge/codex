@@ -890,7 +890,25 @@ fn guardian_assessment_action_redacts_apply_patch_patch_text() {
         serde_json::to_value(guardian_assessment_action(&action)).expect("serialize action"),
         serde_json::json!({
             "type": "apply_patch",
-            "environment_id": "local",
+            "cwd": cwd,
+            "files": [file],
+        }),
+    );
+
+    let remote_action = GuardianApprovalRequest::ApplyPatch {
+        id: "patch-2".to_string(),
+        environment_id: "remote".to_string(),
+        cwd: cwd.clone(),
+        files: vec![file.clone()],
+        patch: "*** Begin Patch\n*** Update File: guardian.txt\n@@\n+secret\n*** End Patch"
+            .to_string(),
+    };
+
+    assert_eq!(
+        serde_json::to_value(guardian_assessment_action(&remote_action)).expect("serialize action"),
+        serde_json::json!({
+            "type": "apply_patch",
+            "environment_id": "remote",
             "cwd": cwd,
             "files": [file],
         }),

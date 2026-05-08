@@ -2161,6 +2161,51 @@ fn guardian_approval_review_action_round_trips_command_shape() {
 }
 
 #[test]
+fn guardian_approval_review_action_round_trips_apply_patch_environment() {
+    let value = json!({
+        "type": "applyPatch",
+        "environmentId": "remote",
+        "cwd": absolute_path_string("tmp"),
+        "files": [absolute_path_string("tmp/example.txt")],
+    });
+    let action: GuardianApprovalReviewAction =
+        serde_json::from_value(value.clone()).expect("guardian review action");
+
+    assert_eq!(
+        action,
+        GuardianApprovalReviewAction::ApplyPatch {
+            environment_id: Some("remote".to_string()),
+            cwd: absolute_path("tmp"),
+            files: vec![absolute_path("tmp/example.txt")],
+        }
+    );
+    assert_eq!(
+        serde_json::to_value(&action).expect("serialize guardian review action"),
+        value
+    );
+}
+
+#[test]
+fn guardian_approval_review_action_accepts_legacy_apply_patch_environment() {
+    let value = json!({
+        "type": "applyPatch",
+        "cwd": absolute_path_string("tmp"),
+        "files": [absolute_path_string("tmp/example.txt")],
+    });
+    let action: GuardianApprovalReviewAction =
+        serde_json::from_value(value).expect("guardian review action");
+
+    assert_eq!(
+        action,
+        GuardianApprovalReviewAction::ApplyPatch {
+            environment_id: None,
+            cwd: absolute_path("tmp"),
+            files: vec![absolute_path("tmp/example.txt")],
+        }
+    );
+}
+
+#[test]
 fn network_requirements_deserializes_legacy_fields() {
     let requirements: NetworkRequirements = serde_json::from_value(json!({
         "allowedDomains": ["api.openai.com"],

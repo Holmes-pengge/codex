@@ -315,13 +315,23 @@ pub(crate) fn guardian_approval_request_to_json(
             cwd,
             files,
             patch,
-        } => Ok(serde_json::json!({
-            "tool": "apply_patch",
-            "environment_id": environment_id,
-            "cwd": cwd,
-            "files": files,
-            "patch": patch,
-        })),
+        } => {
+            let mut value = serde_json::json!({
+                "tool": "apply_patch",
+                "cwd": cwd,
+                "files": files,
+                "patch": patch,
+            });
+            if environment_id != codex_exec_server::LOCAL_ENVIRONMENT_ID
+                && let Value::Object(object) = &mut value
+            {
+                object.insert(
+                    "environment_id".to_string(),
+                    Value::String(environment_id.clone()),
+                );
+            }
+            Ok(value)
+        }
         GuardianApprovalRequest::NetworkAccess {
             id: _,
             turn_id: _,
@@ -404,7 +414,11 @@ pub(crate) fn guardian_assessment_action(
             files,
             ..
         } => GuardianAssessmentAction::ApplyPatch {
-            environment_id: environment_id.clone(),
+            environment_id: if environment_id == codex_exec_server::LOCAL_ENVIRONMENT_ID {
+                String::new()
+            } else {
+                environment_id.clone()
+            },
             cwd: cwd.clone(),
             files: files.clone(),
         },

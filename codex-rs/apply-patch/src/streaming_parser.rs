@@ -200,6 +200,14 @@ impl StreamingPatchParser {
             } => {
                 if allow_environment_id
                     && !saw_environment_id
+                    && trimmed == ENVIRONMENT_ID_MARKER.trim_end()
+                {
+                    return Err(InvalidPatchError(
+                        "Environment ID cannot be empty".to_string(),
+                    ));
+                }
+                if allow_environment_id
+                    && !saw_environment_id
                     && let Some(environment_id) = trimmed.strip_prefix(ENVIRONMENT_ID_MARKER)
                 {
                     if environment_id.trim().is_empty() {

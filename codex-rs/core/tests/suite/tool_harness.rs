@@ -16,6 +16,7 @@ use codex_protocol::protocol::TurnEnvironmentSelection;
 use codex_protocol::user_input::UserInput;
 use core_test_support::PathBufExt;
 use core_test_support::assert_regex_match;
+use core_test_support::get_remote_test_env;
 use core_test_support::responses;
 use core_test_support::responses::ResponsesRequest;
 use core_test_support::responses::ev_apply_patch_custom_tool_call;
@@ -448,6 +449,9 @@ A {file_name}
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn apply_patch_multi_environment_uses_remote_executor() -> anyhow::Result<()> {
     skip_if_no_network!(Ok(()));
+    let Some(_remote_env) = get_remote_test_env() else {
+        return Ok(());
+    };
 
     let server = start_mock_server().await;
 

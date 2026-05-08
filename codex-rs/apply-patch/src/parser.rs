@@ -230,8 +230,13 @@ fn parse_environment_id<'a>(
     if !allow_environment_id {
         return Ok((None, lines, 2));
     }
-    let Some(environment_id) = first_line.strip_prefix(ENVIRONMENT_ID_MARKER) else {
-        return Ok((None, lines, 2));
+    let environment_id = if first_line == ENVIRONMENT_ID_MARKER.trim_end() {
+        ""
+    } else {
+        let Some(environment_id) = first_line.strip_prefix(ENVIRONMENT_ID_MARKER) else {
+            return Ok((None, lines, 2));
+        };
+        environment_id
     };
     let environment_id = environment_id.trim();
     if environment_id.is_empty() {

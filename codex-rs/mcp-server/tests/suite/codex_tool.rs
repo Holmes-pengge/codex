@@ -463,6 +463,8 @@ fn create_expected_patch_approval_elicitation_request_params(
         codex_event_id,
         codex_reason: reason,
         codex_grant_root: grant_root,
+        codex_environment_id: None,
+        codex_cwd: None,
         codex_changes: changes,
         codex_call_id: "call1234".to_string(),
     })?;

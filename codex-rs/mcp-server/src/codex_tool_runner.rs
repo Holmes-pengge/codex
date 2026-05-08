@@ -291,7 +291,7 @@ async fn run_codex_tool_session_inner(
                             reason,
                             grant_root,
                             environment_id,
-                            cwd.map(|cwd| cwd.into_path_buf()),
+                            cwd.map(codex_utils_absolute_path::AbsolutePathBuf::into_path_buf),
                             changes,
                             outgoing.clone(),
                             thread.clone(),

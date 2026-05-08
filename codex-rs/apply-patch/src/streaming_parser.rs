@@ -494,7 +494,7 @@ mod tests {
     #[test]
     fn test_streaming_patch_parser_allows_fragmented_environment_id_header() {
         let mut parser = StreamingPatchParser::default();
-        parser.set_allow_environment_id(true);
+        parser.set_allow_environment_id(/*allow_environment_id*/ true);
 
         assert_eq!(
             parser.push_delta("*** Begin Patch\n*** Environment ID: rem"),
